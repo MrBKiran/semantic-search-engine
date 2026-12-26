@@ -1,5 +1,7 @@
 # Semantic Search Engine
 
+**Live page:** https://mrbkiran.github.io/semantic-search-engine/
+
 ## What it does
 
 Search about 5,000 research abstracts in three ways and compare the results side by side:
@@ -24,6 +26,9 @@ flowchart TD
     engine --> app["Streamlit app"]
     engine --> evaluate["evaluate.py<br/>tune, then test"]
     evaluate --> report[("reports/metrics.json")]
+    engine --> export["export.py<br/>word counts, titles,<br/>smaller vectors"]
+    export --> json[("docs/data.json<br/>docs/vectors.bin")]
+    json --> page["Web page<br/>searches in the browser"]
 ```
 
 | File | What it does |
@@ -35,7 +40,9 @@ flowchart TD
 | `src/search/engine.py` | Runs all three searches for one query |
 | `src/search/evaluate.py` | Tunes on training queries, then scores once on test queries |
 | `src/search/sample.py` | Twelve original notes for the tests and the demo |
+| `src/search/export.py` | Writes the keyword index, titles and smaller vectors for the web page |
 | `app/streamlit_app.py` | Three result columns and a download |
+| `docs/` | The web page: the same three searches in JavaScript |
 
 The cache is tied to the exact model version and text, so changing either one rebuilds it.
 
@@ -52,6 +59,18 @@ $env:PYTHONPATH = "src"
 
 Tests run offline with a small stand-in for the language model. The first real run downloads [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0) and takes several minutes on a CPU.
 
+## Web page
+
+`docs/` is a static page. It searches in the browser, and your search text is not sent anywhere. The example claims work at once. Your first own search downloads a compressed copy of the language model (about 25 MB) from Hugging Face.
+
+To keep the page small, the abstract vectors are rounded to whole numbers. On the test queries hybrid search still scores 0.699 nDCG@10, against 0.696 with the full vectors. The compressed language model was not scored separately, but its vectors for the eight example claims were at least 0.989 similar to the full model's.
+
+```
+python -m http.server -d docs
+```
+
+Then open http://localhost:8000. To refresh the page's data, run `python -m search.export` with `PYTHONPATH=src` after the steps above. `tests/test_site.py` checks the page against the Python code and needs Node.
+
 ## Data
 
 SciFact, as packaged by [BEIR](https://github.com/beir-cellar/beir). Put these four files in `data/raw/`. They are not committed here.
@@ -63,7 +82,7 @@ SciFact, as packaged by [BEIR](https://github.com/beir-cellar/beir). Put these f
 | `train.tsv` | [BeIR/scifact-qrels train](https://huggingface.co/datasets/BeIR/scifact-qrels/resolve/main/train.tsv) |
 | `test.tsv` | [BeIR/scifact-qrels test](https://huggingface.co/datasets/BeIR/scifact-qrels/resolve/main/test.tsv) |
 
-The dataset card lists the license as CC BY-SA 4.0.
+The dataset card lists the license as CC BY-SA 4.0. `docs/` holds an index derived from the abstracts (titles, word counts and vectors) under the same license, but not the abstracts themselves.
 
 ## Results
 
